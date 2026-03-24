@@ -1,0 +1,44 @@
+vector_db:
+  type: chromadb
+  path: ./data/chroma_db
+  collection: documents
+
+chunking:
+  strategy: recursive  # Default: semantic-aware chunking (preserves boundaries)
+  # strategy: fixed  # Alternative: simple character-based chunking
+  chunk_size: 512
+  overlap: 50
+
+embeddings:
+  model: BAAI/bge-large-en-v1.5
+  dimension: 1024
+  cache_enabled: false  # Disable by default - fresh indexing doesn't benefit from cache
+  cache_path: ./data/cache/embeddings/
+  batch_size: 256  # GPU memory management: Tesla T4 (16GB)=256, Medium (12GB)=100-128, Small GPU (6GB)=25
+  max_cache_size_mb: 500  # Maximum cache size in MB (0 = unlimited). Evicts least recently used when exceeded.
+
+storage:
+  raw_docs: ./data/raw/
+  processed_docs: ./data/processed/
+  s3_bucket: rag-experiments
+  s3_region: eu-central-1
+
+# Response synthesis with LlamaIndex
+# Note: To enable synthesis, use HybridRAGEngine instead of RAGEngine
+synthesis:
+  llm_provider: openai  # 'openai' or 'anthropic'
+  model_name: gpt-4o-mini  # OpenAI: gpt-4o-mini ($0.15/1M), Anthropic: claude-3-haiku-20240307
+  response_mode: tree_summarize  # tree_summarize (best), refine, compact, simple_summarize
+
+  # Re-ranking configuration
+  reranking:
+    strategy: sentence_transformer  # 'sentence_transformer' (recommended), 'similarity', 'llm'
+    top_n: 5  # Keep top 5 after re-ranking
+    sentence_transformer_model: cross-encoder/ms-marco-MiniLM-L-6-v2  # Cross-encoder model
+    similarity_cutoff: 0.7  # Used by SimilarityReranker
+
+# MLflow experiment tracking
+mlflow:
+  tracking_uri: null  # Default: MLFLOW_TRACKING_URI env var or local ./mlruns
+  experiment_name: rag-experiments
+  tags: []

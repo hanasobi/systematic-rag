@@ -1,0 +1,35 @@
+# requirements-docker.txt
+# Runtime dependencies for Docker image (GPU-enabled)
+# Extracted from pyproject.toml [project.dependencies]
+# NOTE: torch is installed separately in Dockerfile with CUDA 12.1 for layer caching
+
+# Vector databases
+chromadb>=0.4.0
+qdrant-client>=1.7.0
+weaviate-client>=4.5.0
+
+# ML/AI (torch installed separately with CUDA in Dockerfile)
+sentence-transformers>=3.0.0
+transformers>=4.51.0
+einops>=0.7.0
+
+# Core utilities
+pydantic>=2.0.0
+pyyaml>=6.0
+boto3>=1.28.0
+requests>=2.31.0
+pypdf>=4.0.0
+beautifulsoup4>=4.12.0
+lxml>=4.9.0
+python-dotenv>=1.0.0
+
+# Experiment tracking
+mlflow>=2.10.0
+
+# LlamaIndex for advanced RAG features
+llama-index-core>=0.10.0
+llama-index-llms-openai>=0.1.0
+llama-index-llms-anthropic>=0.1.0
+llama-index-llms-mistralai>=0.1.0
+llama-index-llms-openai-like>=0.1.0
+llama-index-embeddings-huggingface>=0.1.0

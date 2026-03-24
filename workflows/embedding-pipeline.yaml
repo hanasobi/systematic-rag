@@ -1,0 +1,109 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: embedding-pipeline
+  namespace: ml-models
+  labels:
+    app: rag-experiments
+    pipeline-step: embedding
+spec:
+  serviceAccountName: workflow-sa
+  entrypoint: embed
+  arguments:
+    parameters:
+      - name: model
+        value: "intfloat/e5-large-v2"
+      - name: model_type
+        value: "e5"
+      - name: chunking_config
+        value: "recursive_1024_100"
+      - name: chunks_path
+        value: "data/processed/chunks/recursive_1024_100"
+      - name: batch_size
+        value: "256"
+      - name: s3_bucket
+        value: "my-rag-experiments"
+      - name: force
+        value: "false"
+
+  templates:
+    - name: embed
+      inputs:
+        parameters:
+          - name: model
+          - name: model_type
+          - name: chunking_config
+          - name: chunks_path
+          - name: batch_size
+          - name: s3_bucket
+          - name: force
+      tolerations:
+        - key: "nvidia.com/gpu"
+          operator: "Equal"
+          value: "true"
+          effect: "NoSchedule"
+      nodeSelector:
+        node-group: gpu-embedding
+      container:
+        image: YOUR_ACCOUNT.dkr.ecr.YOUR_REGION.amazonaws.com/rag-experiments:dev
+        imagePullPolicy: Always
+        command: ["/bin/bash", "-c"]
+        args:
+          - |
+            set -euo pipefail
+
+            MODEL="{{inputs.parameters.model}}"
+            MODEL_TYPE="{{inputs.parameters.model_type}}"
+            CHUNKING_CONFIG="{{inputs.parameters.chunking_config}}"
+            CHUNKS_PATH="{{inputs.parameters.chunks_path}}"
+            BATCH_SIZE="{{inputs.parameters.batch_size}}"
+            S3_BUCKET="{{inputs.parameters.s3_bucket}}"
+            FORCE="{{inputs.parameters.force}}"
+
+            echo "=== Embedding Pipeline ==="
+            echo "Model: $MODEL ($MODEL_TYPE)"
+            echo "Chunking config: $CHUNKING_CONFIG"
+            echo "Chunks: $CHUNKS_PATH"
+            echo "Batch size: $BATCH_SIZE"
+            echo "S3 bucket: $S3_BUCKET"
+
+            # Step 1: Sync chunks from S3
+            echo "--- Syncing chunks from S3 ---"
+            aws s3 sync "s3://${S3_BUCKET}/${CHUNKS_PATH}/" "/app/${CHUNKS_PATH}/" \
+                --quiet
+
+            CHUNK_COUNT=$(find "/app/${CHUNKS_PATH}" -name "*.jsonl" | wc -l)
+            echo "Downloaded ${CHUNK_COUNT} JSONL files"
+
+            # Step 2: Run embedding
+            echo "--- Running embedding ---"
+            FORCE_FLAG=""
+            if [ "$FORCE" = "true" ]; then
+                FORCE_FLAG="--force"
+            fi
+
+            python scripts/pipeline/run_embedding.py \
+                --model "$MODEL" \
+                --type "$MODEL_TYPE" \
+                --chunks "/app/${CHUNKS_PATH}" \
+                --chunking-config "$CHUNKING_CONFIG" \
+                --output /app/data/processed/embeddings \
+                --batch-size "$BATCH_SIZE" \
+                $FORCE_FLAG
+
+            # Step 3: Sync embeddings back to S3 (only this chunking config)
+            echo "--- Syncing embeddings to S3 ---"
+            aws s3 sync "/app/data/processed/embeddings/${CHUNKING_CONFIG}/" \
+                "s3://${S3_BUCKET}/data/processed/embeddings/${CHUNKING_CONFIG}/" \
+                --quiet
+
+            echo "=== Done ==="
+        resources:
+          requests:
+            memory: "8Gi"
+            cpu: "2"
+            nvidia.com/gpu: "1"
+          limits:
+            memory: "16Gi"
+            cpu: "4"
+            nvidia.com/gpu: "1"

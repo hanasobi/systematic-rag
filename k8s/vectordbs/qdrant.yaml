@@ -1,0 +1,113 @@
+---
+# Qdrant StatefulSet for RAG Experiments Phase 3
+# Deploy: kubectl apply -f k8s/vectordbs/qdrant.yaml -n ml-models
+# Teardown: kubectl delete -f k8s/vectordbs/qdrant.yaml -n ml-models
+apiVersion: v1
+kind: Service
+metadata:
+  name: qdrant
+  namespace: ml-models
+  labels:
+    app: qdrant
+    component: vectordb
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 6333
+      targetPort: 6333
+    - name: grpc
+      port: 6334
+      targetPort: 6334
+  selector:
+    app: qdrant
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: qdrant
+  namespace: ml-models
+  labels:
+    app: qdrant
+    component: vectordb
+spec:
+  serviceName: qdrant
+  replicas: 1
+  selector:
+    matchLabels:
+      app: qdrant
+  template:
+    metadata:
+      labels:
+        app: qdrant
+        component: vectordb
+    spec:
+      nodeSelector:
+        node-group: cpu-compute
+      tolerations:
+        - key: workload
+          value: cpu-compute
+          effect: NoSchedule
+      # Optional: InitContainer to restore snapshot from S3
+      # initContainers:
+      #   - name: restore-snapshot
+      #     image: amazon/aws-cli:latest
+      #     command: ["/bin/sh", "-c"]
+      #     args:
+      #       - |
+      #         if [ -n "$S3_SNAPSHOT_URI" ] && [ ! -f /qdrant/storage/restored ]; then
+      #           echo "Restoring snapshot from $S3_SNAPSHOT_URI"
+      #           aws s3 cp "$S3_SNAPSHOT_URI" /tmp/qdrant_db.tar.gz
+      #           cd /qdrant && tar xzf /tmp/qdrant_db.tar.gz
+      #           rm /tmp/qdrant_db.tar.gz
+      #           touch /qdrant/storage/restored
+      #           echo "Snapshot restored"
+      #         else
+      #           echo "Skipping restore (no URI or already restored)"
+      #         fi
+      #     env:
+      #       - name: S3_SNAPSHOT_URI
+      #         value: ""
+      #     volumeMounts:
+      #       - name: data
+      #         mountPath: /qdrant/storage
+      containers:
+        - name: qdrant
+          image: qdrant/qdrant:v1.13.2
+          ports:
+            - name: http
+              containerPort: 6333
+            - name: grpc
+              containerPort: 6334
+          volumeMounts:
+            - name: data
+              mountPath: /qdrant/storage
+          resources:
+            requests:
+              memory: "2Gi"
+              cpu: "500m"
+            limits:
+              memory: "4Gi"
+              cpu: "2"
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 6333
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: 6333
+            initialDelaySeconds: 10
+            periodSeconds: 30
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: gp3
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 20Gi

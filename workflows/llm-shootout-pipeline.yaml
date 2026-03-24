@@ -1,0 +1,196 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: llm-shootout-pipeline
+  namespace: ml-models
+  labels:
+    app: rag-experiments
+    pipeline-step: llm-shootout
+spec:
+  serviceAccountName: workflow-sa
+  entrypoint: evaluate-llm
+  arguments:
+    parameters:
+      - name: index_config
+        value: "recursive_1024_100__e5-large-v2"
+      - name: model
+        value: "intfloat/e5-large-v2"
+      - name: model_type
+        value: "e5"
+      - name: k
+        value: "5"
+      - name: s3_bucket
+        value: "my-rag-experiments"
+      - name: mlflow_experiment
+        value: ""
+      # Vector database parameters (frozen)
+      - name: vectordb_type
+        value: "qdrant"
+      - name: vectordb_host
+        value: "qdrant.ml-models.svc.cluster.local"
+      - name: vectordb_port
+        value: "6333"
+      # Synthesis parameters (frozen)
+      - name: response_mode
+        value: "tree_summarize"
+      - name: temperature
+        value: "0.0"
+      - name: prompt_variant
+        value: "standard"
+      # LLM parameters (variable — Phase 7)
+      - name: llm_provider
+        value: "openai"
+      - name: llm_model
+        value: "gpt-4o-mini"
+      - name: evaluator_llm_provider
+        value: "anthropic"
+      - name: evaluator_llm_model
+        value: "claude-haiku-4-5"
+      # Phase 7 additions
+      - name: vllm_endpoint
+        value: "http://vllm-svc.ml-models.svc.cluster.local:8000/v1"
+      - name: gpu_hourly_rate
+        value: "0.98"
+      - name: enable_faithfulness
+        value: "true"
+
+  templates:
+    - name: evaluate-llm
+      inputs:
+        parameters:
+          - name: index_config
+          - name: model
+          - name: model_type
+          - name: k
+          - name: s3_bucket
+          - name: mlflow_experiment
+          - name: vectordb_type
+          - name: vectordb_host
+          - name: vectordb_port
+          - name: response_mode
+          - name: temperature
+          - name: prompt_variant
+          - name: llm_provider
+          - name: llm_model
+          - name: evaluator_llm_provider
+          - name: evaluator_llm_model
+          - name: vllm_endpoint
+          - name: gpu_hourly_rate
+          - name: enable_faithfulness
+      container:
+        image: YOUR_ACCOUNT.dkr.ecr.YOUR_REGION.amazonaws.com/rag-experiments:dev
+        imagePullPolicy: Always
+        env:
+          - name: MLFLOW_TRACKING_URI
+            value: "http://mlflow.ai-platform.svc.cluster.local:80"
+          - name: OPENAI_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: llm-api-keys
+                key: OPENAI_API_KEY
+          - name: ANTHROPIC_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: llm-api-keys
+                key: ANTHROPIC_API_KEY
+        command: ["/bin/bash", "-c"]
+        args:
+          - |
+            set -euo pipefail
+
+            INDEX_CONFIG="{{inputs.parameters.index_config}}"
+            MODEL="{{inputs.parameters.model}}"
+            MODEL_TYPE="{{inputs.parameters.model_type}}"
+            K="{{inputs.parameters.k}}"
+            S3_BUCKET="{{inputs.parameters.s3_bucket}}"
+            MLFLOW_EXPERIMENT="{{inputs.parameters.mlflow_experiment}}"
+            VECTORDB_TYPE="{{inputs.parameters.vectordb_type}}"
+            VECTORDB_HOST="{{inputs.parameters.vectordb_host}}"
+            VECTORDB_PORT="{{inputs.parameters.vectordb_port}}"
+            RESPONSE_MODE="{{inputs.parameters.response_mode}}"
+            TEMPERATURE="{{inputs.parameters.temperature}}"
+            PROMPT_VARIANT="{{inputs.parameters.prompt_variant}}"
+            LLM_PROVIDER="{{inputs.parameters.llm_provider}}"
+            LLM_MODEL="{{inputs.parameters.llm_model}}"
+            EVALUATOR_LLM_PROVIDER="{{inputs.parameters.evaluator_llm_provider}}"
+            EVALUATOR_LLM_MODEL="{{inputs.parameters.evaluator_llm_model}}"
+            VLLM_ENDPOINT="{{inputs.parameters.vllm_endpoint}}"
+            GPU_HOURLY_RATE="{{inputs.parameters.gpu_hourly_rate}}"
+            ENABLE_FAITHFULNESS="{{inputs.parameters.enable_faithfulness}}"
+
+            INDEX_DIR="data/processed/indexes/${INDEX_CONFIG}"
+
+            echo "=== LLM Shootout Pipeline (Phase 7) ==="
+            echo "LLM: $LLM_PROVIDER/$LLM_MODEL"
+            echo "vLLM endpoint: $VLLM_ENDPOINT"
+            echo "GPU hourly rate: $GPU_HOURLY_RATE"
+            echo "Faithfulness: $ENABLE_FAITHFULNESS"
+            echo "VectorDB: $VECTORDB_TYPE ($VECTORDB_HOST:$VECTORDB_PORT)"
+
+            # Step 1a: Sync index metadata from S3
+            echo "--- Syncing index metadata from S3 ---"
+            aws s3 sync "s3://${S3_BUCKET}/${INDEX_DIR}/" "/app/${INDEX_DIR}/" \
+                --quiet
+
+            # Step 1b: Sync eval dataset from S3
+            echo "--- Syncing eval dataset from S3 ---"
+            aws s3 sync "s3://${S3_BUCKET}/data/evaluation/" "/app/data/evaluation/" \
+                --quiet
+
+            # Step 2: Build CLI arguments
+            echo "--- Running LLM evaluation ---"
+            CLI_ARGS=""
+
+            if [ -n "$MLFLOW_EXPERIMENT" ]; then
+                CLI_ARGS="$CLI_ARGS --mlflow $MLFLOW_EXPERIMENT"
+            fi
+
+            CLI_ARGS="$CLI_ARGS --vectordb-type $VECTORDB_TYPE"
+
+            if [ -n "$VECTORDB_HOST" ]; then
+                CLI_ARGS="$CLI_ARGS --vectordb-host $VECTORDB_HOST"
+                if [ -n "$VECTORDB_PORT" ]; then
+                    CLI_ARGS="$CLI_ARGS --vectordb-port $VECTORDB_PORT"
+                fi
+            fi
+
+            if [ -n "$VLLM_ENDPOINT" ]; then
+                CLI_ARGS="$CLI_ARGS --vllm-endpoint $VLLM_ENDPOINT"
+            fi
+
+            CLI_ARGS="$CLI_ARGS --gpu-hourly-rate $GPU_HOURLY_RATE"
+
+            if [ "$ENABLE_FAITHFULNESS" = "true" ]; then
+                CLI_ARGS="$CLI_ARGS --enable-faithfulness"
+            fi
+
+            python scripts/pipeline/run_synthesis_eval.py \
+                --index "/app/${INDEX_DIR}" \
+                --model "$MODEL" \
+                --model-type "$MODEL_TYPE" \
+                --dataset /app/data/evaluation/aws_cert_eval_v1.json \
+                --k "$K" \
+                --output /app/data/evaluation/results \
+                --response-mode "$RESPONSE_MODE" \
+                --temperature "$TEMPERATURE" \
+                --prompt-variant "$PROMPT_VARIANT" \
+                --llm-provider "$LLM_PROVIDER" \
+                --llm-model "$LLM_MODEL" \
+                --evaluator-llm-provider "$EVALUATOR_LLM_PROVIDER" \
+                --evaluator-llm-model "$EVALUATOR_LLM_MODEL" \
+                $CLI_ARGS
+
+            # Step 3: Sync results to S3
+            echo "--- Syncing results to S3 ---"
+            aws s3 sync /app/data/evaluation/results/ \
+                "s3://${S3_BUCKET}/data/evaluation/results/" \
+                --quiet
+
+            echo "=== Done ==="
+        resources:
+          requests:
+            memory: "4Gi"
+            cpu: "1"
+          limits:
+            memory: "6Gi"
+            cpu: "2"

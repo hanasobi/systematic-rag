@@ -1,0 +1,75 @@
+# Data directories
+data/cache/
+data/processed/
+data/chroma_db/
+data/qdrant_db/
+data/raw/
+
+# Evaluation results
+data/evaluation/results.db
+data/evaluation/results.db-*
+
+# Logs
+logs/*.log
+logs/*.log.*
+!logs/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment variables
+.env
+.env.local
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude
+.claude/
+
+# MLflow
+mlruns/
+mlartifacts/
+
+# Models (large files)
+models/*
+!models/.gitkeep

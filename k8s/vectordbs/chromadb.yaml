@@ -1,0 +1,116 @@
+---
+# ChromaDB StatefulSet for RAG Experiments Phase 3
+# Deploy: kubectl apply -f k8s/vectordbs/chromadb.yaml -n ml-models
+# Teardown: kubectl delete -f k8s/vectordbs/chromadb.yaml -n ml-models
+apiVersion: v1
+kind: Service
+metadata:
+  name: chromadb
+  namespace: ml-models
+  labels:
+    app: chromadb
+    component: vectordb
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+  selector:
+    app: chromadb
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: chromadb
+  namespace: ml-models
+  labels:
+    app: chromadb
+    component: vectordb
+spec:
+  serviceName: chromadb
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chromadb
+  template:
+    metadata:
+      labels:
+        app: chromadb
+        component: vectordb
+    spec:
+      nodeSelector:
+        node-group: cpu-compute
+      tolerations:
+        - key: workload
+          value: cpu-compute
+          effect: NoSchedule
+      # Optional: InitContainer to restore snapshot from S3
+      # Uncomment and set S3_SNAPSHOT_URI to restore on startup
+      # initContainers:
+      #   - name: restore-snapshot
+      #     image: amazon/aws-cli:latest
+      #     command: ["/bin/sh", "-c"]
+      #     args:
+      #       - |
+      #         if [ -n "$S3_SNAPSHOT_URI" ] && [ ! -f /data/restored ]; then
+      #           echo "Restoring snapshot from $S3_SNAPSHOT_URI"
+      #           aws s3 cp "$S3_SNAPSHOT_URI" /tmp/chromadb_db.tar.gz
+      #           cd /data && tar xzf /tmp/chromadb_db.tar.gz
+      #           rm /tmp/chromadb_db.tar.gz
+      #           touch /data/restored
+      #           echo "Snapshot restored"
+      #         else
+      #           echo "Skipping restore (no URI or already restored)"
+      #         fi
+      #     env:
+      #       - name: S3_SNAPSHOT_URI
+      #         value: ""
+      #     volumeMounts:
+      #       - name: data
+      #         mountPath: /data
+      containers:
+        - name: chromadb
+          image: chromadb/chroma:1.5.5
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: IS_PERSISTENT
+              value: "TRUE"
+            - name: PERSIST_DIRECTORY
+              value: /chroma/chroma
+            - name: ANONYMIZED_TELEMETRY
+              value: "FALSE"
+          volumeMounts:
+            - name: data
+              mountPath: /chroma/chroma
+          resources:
+            requests:
+              memory: "2Gi"
+              cpu: "500m"
+            limits:
+              memory: "4Gi"
+              cpu: "2"
+          readinessProbe:
+            httpGet:
+              path: /api/v2/heartbeat
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/v2/heartbeat
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: gp3
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 20Gi

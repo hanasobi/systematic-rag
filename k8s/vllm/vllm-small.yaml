@@ -1,0 +1,107 @@
+# vLLM Deployment — Small Models (8B/14B)
+# GPU: g6.xlarge 1x NVIDIA L4 (24GB VRAM), ~$0.98/h
+# Models: Qwen3-8B-Instruct, Phi-4-reasoning (AWQ), Ministral-3-8B-Instruct
+#
+# Usage: Replace MODEL_PLACEHOLDER with actual model name before applying:
+#   sed 's|MODEL_PLACEHOLDER|Qwen/Qwen3-8B|g' vllm-small.yaml | kubectl apply -f -
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm
+  namespace: ml-models
+  labels:
+    app: vllm
+    tier: small
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vllm
+  template:
+    metadata:
+      labels:
+        app: vllm
+        tier: small
+    spec:
+      nodeSelector:
+        workload: gpu-vllm
+      tolerations:
+        - key: "nvidia.com/gpu"
+          operator: "Equal"
+          value: "true"
+          effect: "NoSchedule"
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:v0.14.1-cu130
+          command:
+            - "vllm"
+            - "serve"
+            - "MODEL_PLACEHOLDER"
+            - "--dtype"
+            - "auto"
+            - "--max-model-len"
+            - "4096"
+            - "--gpu-memory-utilization"
+            - "0.88"
+            - "--override-generation-config"
+            - '{"enable_thinking": false}'
+          env:
+            - name: HF_HOME
+              value: /tmp/huggingface
+            - name: HF_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hf-token
+                  key: token
+          ports:
+            - containerPort: 8000
+              name: http
+              protocol: TCP
+          resources:
+            requests:
+              cpu: "3"
+              memory: "12Gi"
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: "14Gi"
+              nvidia.com/gpu: "1"
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            failureThreshold: 90
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm-svc
+  namespace: ml-models
+  labels:
+    app: vllm
+spec:
+  selector:
+    app: vllm
+  ports:
+    - port: 8000
+      targetPort: http
+      protocol: TCP
+      name: http
+  type: ClusterIP

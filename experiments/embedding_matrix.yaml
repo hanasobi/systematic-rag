@@ -1,0 +1,46 @@
+# Embedding Model Comparison
+#
+# Tests 3 embedding models against the frozen chunking baseline.
+# BGE-large is our default; BGE-base and E5-large are alternatives.
+#
+# Usage:
+#   # Full KB (GPU recommended):
+#   python scripts/pipeline/run_embedding.py \
+#       --matrix experiments/embedding_matrix.yaml \
+#       --chunks data/processed/chunks/recursive_512_50
+#
+#   # Small dataset (local testing):
+#   python scripts/pipeline/run_embedding.py \
+#       --matrix experiments/embedding_matrix.yaml \
+#       --chunks data/processed/chunks-small/recursive_512_50
+
+experiment:
+  name: "Embedding Model Comparison"
+  mlflow_experiment: "rag-experiments-embedding"
+
+# Frozen chunking baseline (from chunking experiments)
+chunking:
+  config: recursive_512_50
+
+# Embedding configurations to test
+matrix:
+  - model: BAAI/bge-large-en-v1.5
+    type: bge
+    batch_size: 256
+    dimension: 1024
+
+  - model: BAAI/bge-base-en-v1.5
+    type: bge
+    batch_size: 256
+    dimension: 768
+
+  - model: intfloat/e5-large-v2
+    type: e5
+    batch_size: 256
+    dimension: 1024
+
+retrieval:
+  k: 5
+
+evaluation:
+  dataset: data/evaluation/aws_cert_eval_v1.json

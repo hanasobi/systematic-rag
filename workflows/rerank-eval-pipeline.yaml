@@ -1,0 +1,152 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: rerank-eval-pipeline
+  namespace: ml-models
+  labels:
+    app: rag-experiments
+    pipeline-step: rerank-evaluation
+spec:
+  serviceAccountName: workflow-sa
+  entrypoint: evaluate
+  arguments:
+    parameters:
+      - name: index_config
+        value: "recursive_1024_100__e5-large-v2"
+      - name: model
+        value: "intfloat/e5-large-v2"
+      - name: model_type
+        value: "e5"
+      - name: k_values
+        value: "5 10 20"
+      - name: s3_bucket
+        value: "my-rag-experiments"
+      - name: mlflow_experiment
+        value: ""
+      # Vector database parameters
+      - name: vectordb_type
+        value: "qdrant"
+      - name: vectordb_host
+        value: "qdrant.ml-models.svc.cluster.local"
+      - name: vectordb_port
+        value: "6333"
+      # Reranking parameters (Phase 5)
+      - name: rerank_model
+        value: ""
+      - name: rerank_model_type
+        value: "cross_encoder"
+      - name: retrieve_k
+        value: "100"
+
+  templates:
+    - name: evaluate
+      inputs:
+        parameters:
+          - name: index_config
+          - name: model
+          - name: model_type
+          - name: k_values
+          - name: s3_bucket
+          - name: mlflow_experiment
+          - name: vectordb_type
+          - name: vectordb_host
+          - name: vectordb_port
+          - name: rerank_model
+          - name: rerank_model_type
+          - name: retrieve_k
+      tolerations:
+        - key: "nvidia.com/gpu"
+          operator: "Equal"
+          value: "true"
+          effect: "NoSchedule"
+      nodeSelector:
+        node-group: gpu-embedding
+      container:
+        image: YOUR_ACCOUNT.dkr.ecr.YOUR_REGION.amazonaws.com/rag-experiments:dev
+        imagePullPolicy: Always
+        env:
+          - name: MLFLOW_TRACKING_URI
+            value: "http://mlflow.ai-platform.svc.cluster.local:80"
+        command: ["/bin/bash", "-c"]
+        args:
+          - |
+            set -euo pipefail
+
+            INDEX_CONFIG="{{inputs.parameters.index_config}}"
+            MODEL="{{inputs.parameters.model}}"
+            MODEL_TYPE="{{inputs.parameters.model_type}}"
+            K_VALUES="{{inputs.parameters.k_values}}"
+            S3_BUCKET="{{inputs.parameters.s3_bucket}}"
+            MLFLOW_EXPERIMENT="{{inputs.parameters.mlflow_experiment}}"
+            VECTORDB_TYPE="{{inputs.parameters.vectordb_type}}"
+            VECTORDB_HOST="{{inputs.parameters.vectordb_host}}"
+            VECTORDB_PORT="{{inputs.parameters.vectordb_port}}"
+            RERANK_MODEL="{{inputs.parameters.rerank_model}}"
+            RERANK_MODEL_TYPE="{{inputs.parameters.rerank_model_type}}"
+            RETRIEVE_K="{{inputs.parameters.retrieve_k}}"
+
+            echo "=== Reranking Evaluation Pipeline ==="
+            echo "Index config: $INDEX_CONFIG"
+            echo "Model: $MODEL ($MODEL_TYPE)"
+            echo "VectorDB: $VECTORDB_TYPE ($VECTORDB_HOST:$VECTORDB_PORT)"
+            echo "k values: $K_VALUES"
+            if [ -n "$RERANK_MODEL" ]; then
+                echo "Reranker: $RERANK_MODEL ($RERANK_MODEL_TYPE)"
+                echo "Retrieve k: $RETRIEVE_K"
+            else
+                echo "Reranker: none (baseline)"
+            fi
+
+            # Step 1: Sync eval dataset from S3
+            echo "--- Syncing eval dataset from S3 ---"
+            aws s3 sync "s3://${S3_BUCKET}/data/evaluation/" "/app/data/evaluation/" \
+                --quiet
+
+            # Step 2: Build CLI arguments
+            echo "--- Running evaluation ---"
+            CLI_ARGS=""
+
+            if [ -n "$MLFLOW_EXPERIMENT" ]; then
+                CLI_ARGS="$CLI_ARGS --mlflow $MLFLOW_EXPERIMENT"
+            fi
+
+            CLI_ARGS="$CLI_ARGS --vectordb-type $VECTORDB_TYPE"
+
+            if [ -n "$VECTORDB_HOST" ]; then
+                CLI_ARGS="$CLI_ARGS --vectordb-host $VECTORDB_HOST"
+                if [ -n "$VECTORDB_PORT" ]; then
+                    CLI_ARGS="$CLI_ARGS --vectordb-port $VECTORDB_PORT"
+                fi
+            fi
+
+            if [ -n "$RERANK_MODEL" ]; then
+                CLI_ARGS="$CLI_ARGS --rerank-model $RERANK_MODEL"
+                CLI_ARGS="$CLI_ARGS --rerank-model-type $RERANK_MODEL_TYPE"
+                CLI_ARGS="$CLI_ARGS --retrieve-k $RETRIEVE_K"
+            fi
+
+            python scripts/pipeline/run_eval.py \
+                --index "/app/data/processed/indexes/${INDEX_CONFIG}" \
+                --model "$MODEL" \
+                --model-type "$MODEL_TYPE" \
+                --dataset /app/data/evaluation/aws_cert_eval_v1.json \
+                --k $K_VALUES \
+                --output /app/data/evaluation/results \
+                $CLI_ARGS
+
+            # Step 3: Sync results to S3
+            echo "--- Syncing results to S3 ---"
+            aws s3 sync /app/data/evaluation/results/ \
+                "s3://${S3_BUCKET}/data/evaluation/results/" \
+                --quiet
+
+            echo "=== Done ==="
+        resources:
+          requests:
+            memory: "8Gi"
+            cpu: "2"
+            nvidia.com/gpu: "1"
+          limits:
+            memory: "12Gi"
+            cpu: "4"
+            nvidia.com/gpu: "1"

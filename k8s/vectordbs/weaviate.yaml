@@ -1,0 +1,124 @@
+---
+# Weaviate StatefulSet for RAG Experiments Phase 3
+# Deploy: kubectl apply -f k8s/vectordbs/weaviate.yaml -n ml-models
+# Teardown: kubectl delete -f k8s/vectordbs/weaviate.yaml -n ml-models
+apiVersion: v1
+kind: Service
+metadata:
+  name: weaviate
+  namespace: ml-models
+  labels:
+    app: weaviate
+    component: vectordb
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+    - name: grpc
+      port: 50051
+      targetPort: 50051
+  selector:
+    app: weaviate
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: weaviate
+  namespace: ml-models
+  labels:
+    app: weaviate
+    component: vectordb
+spec:
+  serviceName: weaviate
+  replicas: 1
+  selector:
+    matchLabels:
+      app: weaviate
+  template:
+    metadata:
+      labels:
+        app: weaviate
+        component: vectordb
+    spec:
+      nodeSelector:
+        node-group: cpu-compute
+      tolerations:
+        - key: workload
+          value: cpu-compute
+          effect: NoSchedule
+      # Optional: InitContainer to restore snapshot from S3
+      # initContainers:
+      #   - name: restore-snapshot
+      #     image: amazon/aws-cli:latest
+      #     command: ["/bin/sh", "-c"]
+      #     args:
+      #       - |
+      #         if [ -n "$S3_SNAPSHOT_URI" ] && [ ! -f /var/lib/weaviate/restored ]; then
+      #           echo "Restoring snapshot from $S3_SNAPSHOT_URI"
+      #           aws s3 cp "$S3_SNAPSHOT_URI" /tmp/weaviate_db.tar.gz
+      #           cd /var/lib && tar xzf /tmp/weaviate_db.tar.gz
+      #           rm /tmp/weaviate_db.tar.gz
+      #           touch /var/lib/weaviate/restored
+      #           echo "Snapshot restored"
+      #         else
+      #           echo "Skipping restore (no URI or already restored)"
+      #         fi
+      #     env:
+      #       - name: S3_SNAPSHOT_URI
+      #         value: ""
+      #     volumeMounts:
+      #       - name: data
+      #         mountPath: /var/lib/weaviate
+      containers:
+        - name: weaviate
+          image: cr.weaviate.io/semitechnologies/weaviate:1.28.4
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: grpc
+              containerPort: 50051
+          env:
+            - name: PERSISTENCE_DATA_PATH
+              value: /var/lib/weaviate
+            - name: QUERY_DEFAULTS_LIMIT
+              value: "25"
+            - name: AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED
+              value: "true"
+            - name: DEFAULT_VECTORIZER_MODULE
+              value: none
+            - name: CLUSTER_HOSTNAME
+              value: weaviate-0
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/weaviate
+          resources:
+            requests:
+              memory: "2Gi"
+              cpu: "500m"
+            limits:
+              memory: "4Gi"
+              cpu: "2"
+          readinessProbe:
+            httpGet:
+              path: /v1/.well-known/ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /v1/.well-known/live
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 30
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: gp3
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 20Gi

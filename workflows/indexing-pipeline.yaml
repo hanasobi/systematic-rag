@@ -1,0 +1,177 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: indexing-pipeline
+  namespace: ml-models
+  labels:
+    app: rag-experiments
+    pipeline-step: indexing
+spec:
+  serviceAccountName: workflow-sa
+  entrypoint: index
+  arguments:
+    parameters:
+      - name: chunking_config
+        value: "recursive_1024_100"
+      - name: model_name
+        value: "e5-large-v2"
+      - name: chunks_path
+        value: "data/processed/chunks/recursive_1024_100"
+      - name: embeddings_path
+        value: "data/processed/embeddings/recursive_1024_100/e5-large-v2"
+      - name: batch_size
+        value: "500"
+      - name: s3_bucket
+        value: "my-rag-experiments"
+      - name: force
+        value: "false"
+      # Vector database parameters (Phase 3)
+      - name: vectordb_type
+        value: "chromadb"
+      - name: vectordb_host
+        value: ""
+      - name: vectordb_port
+        value: ""
+      - name: hnsw_ef_construction
+        value: ""
+      - name: hnsw_m
+        value: ""
+      # Search strategy parameters (Phase 4)
+      - name: search_mode
+        value: "dense"
+
+  templates:
+    - name: index
+      inputs:
+        parameters:
+          - name: chunking_config
+          - name: model_name
+          - name: chunks_path
+          - name: embeddings_path
+          - name: batch_size
+          - name: s3_bucket
+          - name: force
+          - name: vectordb_type
+          - name: vectordb_host
+          - name: vectordb_port
+          - name: hnsw_ef_construction
+          - name: hnsw_m
+          - name: search_mode
+      container:
+        image: YOUR_ACCOUNT.dkr.ecr.YOUR_REGION.amazonaws.com/rag-experiments:dev
+        imagePullPolicy: Always
+        command: ["/bin/bash", "-c"]
+        args:
+          - |
+            set -euo pipefail
+
+            CHUNKING_CONFIG="{{inputs.parameters.chunking_config}}"
+            MODEL_NAME="{{inputs.parameters.model_name}}"
+            CHUNKS_PATH="{{inputs.parameters.chunks_path}}"
+            EMBEDDINGS_PATH="{{inputs.parameters.embeddings_path}}"
+            BATCH_SIZE="{{inputs.parameters.batch_size}}"
+            S3_BUCKET="{{inputs.parameters.s3_bucket}}"
+            FORCE="{{inputs.parameters.force}}"
+            VECTORDB_TYPE="{{inputs.parameters.vectordb_type}}"
+            VECTORDB_HOST="{{inputs.parameters.vectordb_host}}"
+            VECTORDB_PORT="{{inputs.parameters.vectordb_port}}"
+            HNSW_EF="{{inputs.parameters.hnsw_ef_construction}}"
+            HNSW_M="{{inputs.parameters.hnsw_m}}"
+            SEARCH_MODE="{{inputs.parameters.search_mode}}"
+
+            echo "=== Indexing Pipeline ==="
+            echo "Chunking config: $CHUNKING_CONFIG"
+            echo "Model: $MODEL_NAME"
+            echo "VectorDB: $VECTORDB_TYPE"
+            echo "Batch size: $BATCH_SIZE"
+            echo "S3 bucket: $S3_BUCKET"
+
+            # Determine mode
+            if [ -n "$VECTORDB_HOST" ]; then
+                echo "Mode: SERVER ($VECTORDB_HOST:$VECTORDB_PORT)"
+            else
+                echo "Mode: EMBEDDED (local + snapshot)"
+            fi
+
+            # Step 1: Sync chunks (JSONL: content + metadata) from S3
+            echo "--- Syncing chunks from S3 ---"
+            aws s3 sync "s3://${S3_BUCKET}/${CHUNKS_PATH}/" "/app/${CHUNKS_PATH}/" \
+                --quiet
+            CHUNK_COUNT=$(find "/app/${CHUNKS_PATH}" -name "*.jsonl" | wc -l)
+            echo "Downloaded ${CHUNK_COUNT} JSONL files"
+
+            # Step 2: Sync embeddings (NPZ) from S3
+            echo "--- Syncing embeddings from S3 ---"
+            aws s3 sync "s3://${S3_BUCKET}/${EMBEDDINGS_PATH}/" "/app/${EMBEDDINGS_PATH}/" \
+                --quiet
+            EMB_COUNT=$(find "/app/${EMBEDDINGS_PATH}" -name "*.npz" | wc -l)
+            echo "Downloaded ${EMB_COUNT} embedding files"
+
+            # Step 3: Build CLI arguments
+            echo "--- Running indexing ---"
+            CLI_ARGS=""
+
+            if [ "$FORCE" = "true" ]; then
+                CLI_ARGS="$CLI_ARGS --force"
+            fi
+
+            CLI_ARGS="$CLI_ARGS --vectordb-type $VECTORDB_TYPE"
+
+            if [ -n "$VECTORDB_HOST" ]; then
+                CLI_ARGS="$CLI_ARGS --vectordb-host $VECTORDB_HOST"
+                if [ -n "$VECTORDB_PORT" ]; then
+                    CLI_ARGS="$CLI_ARGS --vectordb-port $VECTORDB_PORT"
+                fi
+            else
+                # Embedded mode: create snapshot for S3 upload
+                CLI_ARGS="$CLI_ARGS --snapshot"
+            fi
+
+            if [ -n "$HNSW_EF" ]; then
+                CLI_ARGS="$CLI_ARGS --hnsw-ef-construction $HNSW_EF"
+            fi
+            if [ -n "$HNSW_M" ]; then
+                CLI_ARGS="$CLI_ARGS --hnsw-m $HNSW_M"
+            fi
+
+            if [ "$SEARCH_MODE" != "dense" ]; then
+                CLI_ARGS="$CLI_ARGS --search-mode $SEARCH_MODE"
+            fi
+
+            python scripts/pipeline/run_indexing.py \
+                --chunks "/app/${CHUNKS_PATH}" \
+                --embeddings "/app/${EMBEDDINGS_PATH}" \
+                --chunking-config "$CHUNKING_CONFIG" \
+                --model-name "$MODEL_NAME" \
+                --output /app/data/processed/indexes \
+                --batch-size "$BATCH_SIZE" \
+                $CLI_ARGS
+
+            # Step 4: Sync index to S3 (embedded mode only)
+            if [ -z "$VECTORDB_HOST" ]; then
+                echo "--- Syncing index to S3 ---"
+                aws s3 sync /app/data/processed/indexes/ \
+                    "s3://${S3_BUCKET}/data/processed/indexes/" \
+                    --quiet
+            else
+                echo "--- Server mode: skipping S3 sync (data lives in StatefulSet PVC) ---"
+                # For hybrid mode: sync BM25 vocab to S3 (needed by eval pipeline)
+                if [ "$SEARCH_MODE" = "hybrid" ]; then
+                    COLL="${CHUNKING_CONFIG}__${MODEL_NAME}__hybrid"
+                    INDEX_DIR="data/processed/indexes/${COLL}"
+                    if [ -f "/app/${INDEX_DIR}/bm25_vocab.json" ]; then
+                        echo "--- Syncing BM25 vocabulary to S3 ---"
+                        aws s3 cp "/app/${INDEX_DIR}/bm25_vocab.json" \
+                            "s3://${S3_BUCKET}/${INDEX_DIR}/bm25_vocab.json"
+                    fi
+                fi
+            fi
+
+            echo "=== Done ==="
+        resources:
+          requests:
+            memory: "6Gi"
+            cpu: "1"
+          limits:
+            memory: "12Gi"
+            cpu: "2"
