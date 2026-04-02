@@ -1,0 +1,990 @@
+{
+  "version": "1.0",
+  "description": "AWS Certification Exam Preparation - Retrieval Evaluation Dataset",
+  "created": "2025-10-16",
+  "total_queries": 53,
+  "composition": {
+    "by_type": {
+      "questions": 30,
+      "statements": 23
+    },
+    "by_test_type": {
+      "positive": 50,
+      "negative": 3
+    },
+    "by_difficulty": {
+      "easy": 18,
+      "medium": 28,
+      "hard": 7
+    },
+    "by_certification": {
+      "MLA-C01": 14,
+      "SAA-C03": 21,
+      "DVA-C02": 9,
+      "SOA-C02": 9
+    }
+  },
+  "queries": [
+    {
+      "id": "q001",
+      "query": "What is Amazon SageMaker?",
+      "query_type": "question",
+      "certification": "MLA-C01",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "sagemaker/faq.html",
+        "sagemaker/sagemaker-dg.pdf",
+        "sagemaker/whatis.html",
+        "ml-lens-well-architected.pdf"
+      ],
+      "must_contain_keywords": [
+        "SageMaker",
+        "machine learning",
+        "managed service"
+      ],
+      "keyword_match_threshold": 0.6,
+      "reference_chunk_text": "Amazon SageMaker is a fully managed machine learning service that enables developers and data scientists to build, train, and deploy machine learning models at scale.",
+      "min_similarity_to_reference": 0.85
+    },
+    {
+      "id": "q002",
+      "query": "SageMaker provides fully managed infrastructure for building, training, and deploying ML models at scale",
+      "query_type": "statement",
+      "certification": "MLA-C01",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "sagemaker/faq.html",
+        "sagemaker/sagemaker-dg.pdf",
+        "sagemaker/whatis.html",
+        "ml-lens-well-architected.pdf"
+      ],
+      "must_contain_keywords": [
+        "SageMaker",
+        "managed",
+        "training",
+        "deploying"
+      ],
+      "keyword_match_threshold": 0.75
+    },
+    {
+      "id": "q003",
+      "query": "How do I create an Amazon S3 bucket?",
+      "query_type": "question",
+      "certification": "SAA-C03",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "s3/s3-userguide.pdf"
+      ],
+      "must_contain_keywords": [
+        "S3",
+        "bucket"
+      ],
+      "keyword_match_threshold": 0.6
+    },
+    {
+      "id": "q004",
+      "query": "What is Amazon EKS and how does it work?",
+      "query_type": "question",
+      "certification": "SAA-C03",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "eks-faq.html",
+        "eks-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "EKS",
+        "Kubernetes",
+        "managed",
+        "cluster"
+      ],
+      "keyword_match_threshold": 0.7,
+      "reference_chunk_text": "Amazon EKS is a managed Kubernetes service that makes it easy to run Kubernetes on AWS without needing to install and operate your own Kubernetes control plane.",
+      "min_similarity_to_reference": 0.85
+    },
+    {
+      "id": "q005",
+      "query": "You should use Amazon EKS when you need a managed Kubernetes control plane with AWS integration for container orchestration",
+      "query_type": "statement",
+      "certification": "SAA-C03",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "eks-faq.html",
+        "eks-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "EKS",
+        "Kubernetes",
+        "control plane",
+        "managed"
+      ],
+      "keyword_match_threshold": 0.75
+    },
+    {
+      "id": "q006",
+      "query": "How can I orchestrate containers in AWS?",
+      "query_type": "question",
+      "certification": "SAA-C03",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "ecs/faq.html",
+        "fargate/faq.html",
+        "eks/faq.html",
+        "ecs/ecs-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "ECS",
+        "Fargate",
+        "EKS",
+        "container",
+        "orchestration"
+      ],
+      "keyword_match_threshold": 0.6
+    },
+    {
+      "id": "q007",
+      "query": "What is AWS Lambda and how does it work?",
+      "query_type": "question",
+      "certification": "DVA-C02",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "lambda-dg.pdf",
+        "lambda-faq.html"
+      ],
+      "must_contain_keywords": [
+        "Lambda",
+        "serverless",
+        "function",
+        "event-driven"
+      ],
+      "keyword_match_threshold": 0.6,
+      "reference_chunk_text": "AWS Lambda is a serverless compute service that runs your code in response to events and automatically manages the underlying compute resources.",
+      "min_similarity_to_reference": 0.85
+    },
+    {
+      "id": "q008",
+      "query": "Lambda functions execute code in response to events without provisioning or managing servers",
+      "query_type": "statement",
+      "certification": "DVA-C02",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "lambda/lambda-dg.pdf",
+        "lambda/faq.html"
+      ],
+      "must_contain_keywords": [
+        "Lambda",
+        "serverless",
+        "event",
+        "function"
+      ],
+      "keyword_match_threshold": 0.50
+    },
+    {
+      "id": "q009",
+      "query": "Compare Amazon SageMaker training jobs vs SageMaker Processing jobs",
+      "query_type": "question",
+      "certification": "MLA-C01",
+      "difficulty": "hard",
+      "is_negative_test": false,
+      "expected_sources": [
+        "sagemaker/sagemaker-dg.pdf",
+        "sagemaker/faq.html"
+      ],
+      "must_contain_keywords": [
+        "SageMaker",
+        "training",
+        "processing",
+        "job"
+      ],
+      "keyword_match_threshold": 0.7
+    },
+    {
+      "id": "q010",
+      "query": "What is BigQuery?",
+      "query_type": "question",
+      "certification": "SAA-C03",
+      "difficulty": "medium",
+      "is_negative_test": true,
+      "expected_sources": [],
+      "expected_certification_filter": "SAA-C03",
+      "max_allowed_similarity": 0.7,
+      "reference_chunk_text": "BigQuery is Google Cloud's serverless, highly scalable data warehouse designed for business agility."
+    },
+    {
+      "id": "q011",
+      "query": "How do I use Google Kubernetes Engine?",
+      "query_type": "question",
+      "certification": "SAA-C03",
+      "difficulty": "medium",
+      "is_negative_test": true,
+      "expected_sources": [],
+      "expected_certification_filter": "SAA-C03",
+      "max_allowed_similarity": 0.7,
+      "reference_chunk_text": "Google Kubernetes Engine (GKE) is a managed Kubernetes service for deploying containerized applications on Google Cloud."
+    },
+    {
+      "id": "q012",
+      "query": "What orchestration options do I have in GCP?",
+      "query_type": "question",
+      "certification": "SAA-C03",
+      "difficulty": "medium",
+      "is_negative_test": true,
+      "expected_sources": [],
+      "expected_certification_filter": "SAA-C03",
+      "max_allowed_similarity": 0.7,
+      "reference_chunk_text": "GKE is Google Cloud's managed Kubernetes service for container orchestration."
+    },
+    {
+      "id": "q013",
+      "query": "Which AWS service allows developers to deploy containerized applications without managing servers, and integrates with AWS Fargate?",
+      "query_type": "question",
+      "certification": "DVA-C02",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "ecs/faq.html",
+        "fargate/faq.html",
+        "ecs/ecs-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "ECS",
+        "Fargate",
+        "containers"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q014",
+      "query": "AWS Lambda automatically scales code execution in response to incoming events without requiring infrastructure management.",
+      "query_type": "statement",
+      "certification": "SAA-C03",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "lambda/lambda-dg.pdf",
+        "lambda/faq.html"
+      ],
+      "must_contain_keywords": [
+        "Lambda",
+        "serverless",
+        "scaling"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q015",
+      "query": "Which service provides real-time data streaming and analytics integration for AWS AI and ML workloads?",
+      "query_type": "question",
+      "certification": "MLA-C01",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "kinesis/faq.html",
+        "kinesis-analytics/faq.html",
+        "sagemaker/sagemaker-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "Kinesis",
+        "streaming",
+        "analytics"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q016",
+      "query": "Amazon SageMaker simplifies training, deployment, and scaling of machine learning models in a fully managed environment.",
+      "query_type": "statement",
+      "certification": "MLA-C01",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "sagemaker/faq.html",
+        "sagemaker/sagemaker-dg.pdf",
+        "sagemaker/whatis.html",
+        "ml-lens-well-architected.pdf"
+      ],
+      "must_contain_keywords": [
+        "SageMaker",
+        "training",
+        "deployment"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q017",
+      "query": "Which AWS service provides centralized logging and monitoring for distributed applications running across multiple accounts?",
+      "query_type": "question",
+      "certification": "SOA-C02",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "cloudwatch/faq.html",
+        "cloudwatch/acw-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "CloudWatch",
+        "logging",
+        "monitoring"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q018",
+      "query": "AWS CloudFormation allows infrastructure provisioning using templates, ensuring consistent and repeatable environment deployment.",
+      "query_type": "statement",
+      "certification": "SAA-C03",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "cloudformation/faq.html",
+        "cloudformation/cfn-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "CloudFormation",
+        "templates",
+        "infrastructure"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q019",
+      "query": "Which service should a developer use to securely store and retrieve secrets, such as API keys, for Lambda functions?",
+      "query_type": "question",
+      "certification": "DVA-C02",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "secrets-manager/faq.html",
+        "lambda/faq.html"
+      ],
+      "must_contain_keywords": [
+        "Secrets Manager",
+        "Lambda",
+        "security"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q020",
+      "query": "Amazon RDS automates backups, patching, and scaling for relational databases deployed in the AWS Cloud.",
+      "query_type": "statement",
+      "certification": "SAA-C03",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "rds/faq.html",
+        "rds/rds-ug.pdf",
+        "rds/rds-gsg.pdf"
+      ],
+      "must_contain_keywords": [
+        "RDS",
+        "databases",
+        "automation"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q021",
+      "query": "Which AWS service provides serverless APIs that integrate with Lambda and supports RESTful and WebSocket endpoints?",
+      "query_type": "question",
+      "certification": "DVA-C02",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "apigateway/faq.html",
+        "apigateway/apigateway-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "API Gateway",
+        "Lambda",
+        "serverless"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q022",
+      "query": "AWS Step Functions coordinate multiple AWS services into serverless workflows with visual monitoring and error handling.",
+      "query_type": "statement",
+      "certification": "SAA-C03",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "step-functions/faq.html",
+        "step-functions/sfn-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "Step Functions",
+        "workflow",
+        "serverless"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q023",
+      "query": "Which AWS service offers a fully managed Kubernetes control plane that simplifies container orchestration?",
+      "query_type": "question",
+      "certification": "SOA-C02",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "eks/faq.html",
+        "eks/eks-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "EKS",
+        "Kubernetes",
+        "containers"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q024",
+      "query": "Amazon CloudFront uses edge locations to deliver content with low latency and high transfer speeds globally.",
+      "query_type": "statement",
+      "certification": "SAA-C03",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "cloudfront/faq.html",
+        "cloudfront/cloudfront-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "CloudFront",
+        "latency",
+        "content delivery"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q025",
+      "query": "Which AWS service provides automatic model tuning using hyperparameter optimization in machine learning workflows?",
+      "query_type": "question",
+      "certification": "MLA-C01",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "sagemaker/faq.html",
+        "sagemaker/sagemaker-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "SageMaker",
+        "tuning",
+        "hyperparameters"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q026",
+      "query": "AWS Glue provides a fully managed ETL service that prepares and transforms data for analytics and machine learning.",
+      "query_type": "statement",
+      "certification": "MLA-C01",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "glue/faq.html",
+        "glue/glue-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "Glue",
+        "ETL",
+        "data"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q027",
+      "query": "Which AWS service can help detect configuration vulnerabilities and compliance issues across multiple AWS accounts?",
+      "query_type": "question",
+      "certification": "SOA-C02",
+      "difficulty": "hard",
+      "is_negative_test": false,
+      "expected_sources": [
+        "config/faq.html",
+        "security-hub/faq.html"
+      ],
+      "must_contain_keywords": [
+        "Config",
+        "compliance",
+        "security"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q028",
+      "query": "Amazon CloudWatch Alarms can trigger actions like scaling or notifications based on metric thresholds.",
+      "query_type": "statement",
+      "certification": "SOA-C02",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "cloudwatch/faq.html",
+        "cloudwatch/acw-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "CloudWatch",
+        "alarms",
+        "metrics"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q029",
+      "query": "Which AWS service provides centralized secret management for database credentials and API tokens with rotation support?",
+      "query_type": "question",
+      "certification": "SAA-C03",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "secrets-manager/faq.html",
+        "secrets-manager/secretsmanager-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "Secrets Manager",
+        "rotation",
+        "credentials"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q030",
+      "query": "AWS CodePipeline automates the build, test, and deployment phases of applications using continuous delivery pipelines.",
+      "query_type": "statement",
+      "certification": "DVA-C02",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "codepipeline/faq.html",
+        "codepipeline/codepipeline-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "CodePipeline",
+        "deployment",
+        "CI/CD"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q031",
+      "query": "Which AWS service can automatically deploy ML models to scalable endpoints for real-time inference?",
+      "query_type": "question",
+      "certification": "MLA-C01",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "sagemaker/faq.html",
+        "sagemaker/sagemaker-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "SageMaker",
+        "deployment",
+        "inference"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q032",
+      "query": "AWS Elastic Beanstalk provides automatic provisioning and scaling for web applications using preconfigured environments.",
+      "query_type": "statement",
+      "certification": "SAA-C03",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "elasticbeanstalk/faq.html",
+        "elasticbeanstalk/awseb-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "Elastic Beanstalk",
+        "provisioning",
+        "scaling"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q033",
+      "query": "Which service is used to automate EC2 patching and configuration management across multiple instances?",
+      "query_type": "question",
+      "certification": "SOA-C02",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "systems-manager/faq.html",
+        "systems-manager/ssm-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "Systems Manager",
+        "EC2",
+        "patching"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q034",
+      "query": "Amazon S3 supports versioning, allowing recovery from accidental deletions or overwrites of objects.",
+      "query_type": "statement",
+      "certification": "SAA-C03",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "s3/s3-userguide.pdf",
+        "s3/faq.html"
+      ],
+      "must_contain_keywords": [
+        "S3",
+        "versioning",
+        "objects"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q035",
+      "query": "Which AWS service enables real-time monitoring and anomaly detection using machine learning on operational metrics?",
+      "query_type": "question",
+      "certification": "MLA-C01",
+      "difficulty": "hard",
+      "is_negative_test": false,
+      "expected_sources": [
+        "lookout-for-metrics/faq.html"
+      ],
+      "must_contain_keywords": [
+        "Lookout for Metrics",
+        "monitoring",
+        "anomaly"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q036",
+      "query": "AWS IAM allows creating fine-grained permissions and roles to control access to AWS resources securely.",
+      "query_type": "statement",
+      "certification": "SAA-C03",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "iam/faq.html",
+        "iam/iam-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "IAM",
+        "permissions",
+        "security"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q037",
+      "query": "Which service provides managed message queuing for decoupling microservices and ensuring reliable message delivery?",
+      "query_type": "question",
+      "certification": "SAA-C03",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "sqs/faq.html",
+        "sqs/sqs-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "SQS",
+        "microservices",
+        "messaging"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q038",
+      "query": "AWS X-Ray helps developers analyze and debug distributed applications, providing insights into request traces and performance bottlenecks.",
+      "query_type": "statement",
+      "certification": "DVA-C02",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "xray/faq.html",
+        "xray/xray-guide.pdf"
+      ],
+      "must_contain_keywords": [
+        "X-Ray",
+        "tracing",
+        "debugging"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q039",
+      "query": "Which service helps detect potential security threats in AWS accounts using machine learning and anomaly detection?",
+      "query_type": "question",
+      "certification": "SOA-C02",
+      "difficulty": "hard",
+      "is_negative_test": false,
+      "expected_sources": [
+        "guardduty/faq.html",
+        "guardduty/guardduty-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "GuardDuty",
+        "security",
+        "threat detection"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q040",
+      "query": "Amazon DynamoDB provides millisecond latency and supports both key-value and document data models at scale.",
+      "query_type": "statement",
+      "certification": "SAA-C03",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "dynamodb/faq.html",
+        "dynamodb/dynamodb-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "DynamoDB",
+        "latency",
+        "NoSQL"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q041",
+      "query": "Which AWS service allows training reinforcement learning models at scale using distributed compute resources?",
+      "query_type": "question",
+      "certification": "MLA-C01",
+      "difficulty": "hard",
+      "is_negative_test": false,
+      "expected_sources": [
+        "sagemaker/faq.html",
+        "sagemaker/sagemaker-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "SageMaker",
+        "reinforcement learning",
+        "training"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q042",
+      "query": "AWS Auto Scaling dynamically adjusts compute resources to maintain application performance and optimize costs.",
+      "query_type": "statement",
+      "certification": "SAA-C03",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "autoscaling/faq.html",
+        "autoscaling/as-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "Auto Scaling",
+        "performance",
+        "costs"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q043",
+      "query": "Which AWS service provides an easy way to run SQL queries directly on data stored in Amazon S3?",
+      "query_type": "question",
+      "certification": "MLA-C01",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "athena/faq.html",
+        "athena/athena-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "Athena",
+        "S3",
+        "queries"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q044",
+      "query": "AWS Shield provides protection against DDoS attacks for web applications hosted on AWS.",
+      "query_type": "statement",
+      "certification": "SAA-C03",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "shield/faq.html",
+        "shield/shield-ug.pdf",
+        "waf/faq.html"
+      ],
+      "must_contain_keywords": [
+        "Shield",
+        "DDoS",
+        "protection"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q045",
+      "query": "Which AWS service can manage and deploy Docker containers at scale using a managed control plane?",
+      "query_type": "question",
+      "certification": "SOA-C02",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "ecs/faq.html",
+        "ecs/ecs-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "ECS",
+        "Docker",
+        "containers"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q046",
+      "query": "Amazon Rekognition provides pre-trained computer vision models for image and video analysis tasks.",
+      "query_type": "statement",
+      "certification": "MLA-C01",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "rekognition/faq.html",
+        "rekognition/rekognition-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "Rekognition",
+        "vision",
+        "image analysis"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q047",
+      "query": "Which service provides operational insights by collecting and visualizing metrics and logs from multiple AWS accounts?",
+      "query_type": "question",
+      "certification": "SOA-C02",
+      "difficulty": "hard",
+      "is_negative_test": false,
+      "expected_sources": [
+        "cloudwatch/faq.html",
+        "cloudwatch/acw-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "CloudWatch",
+        "metrics",
+        "logs"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q048",
+      "query": "AWS CodeBuild compiles source code, runs tests, and produces software packages ready for deployment.",
+      "query_type": "statement",
+      "certification": "DVA-C02",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "codebuild/faq.html",
+        "codebuild/codebuild-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "CodeBuild",
+        "build",
+        "CI/CD"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q049",
+      "query": "Which AWS service can analyze text for sentiment, key phrases, and entities using natural language processing?",
+      "query_type": "question",
+      "certification": "MLA-C01",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "comprehend/faq.html",
+        "comprehend/comprehend-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "Comprehend",
+        "NLP",
+        "sentiment"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q050",
+      "query": "Amazon Aurora offers high performance and availability for relational databases compatible with MySQL and PostgreSQL.",
+      "query_type": "statement",
+      "certification": "SAA-C03",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "rds/faq.html",
+        "rds/aurora/faq.html",
+        "rds/aurora-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "Aurora",
+        "database",
+        "high availability"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q051",
+      "query": "Which AWS service allows real-time video analysis using pre-trained deep learning models for object detection?",
+      "query_type": "question",
+      "certification": "MLA-C01",
+      "difficulty": "hard",
+      "is_negative_test": false,
+      "expected_sources": [
+        "rekognition/faq.html",
+        "rekognition/rekognition-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "Rekognition",
+        "video",
+        "deep learning"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q052",
+      "query": "AWS CloudTrail records API calls and activities across your AWS account for auditing and governance.",
+      "query_type": "statement",
+      "certification": "SOA-C02",
+      "difficulty": "easy",
+      "is_negative_test": false,
+      "expected_sources": [
+        "cloudtrail/faq.html",
+        "cloudtrail/cloudtrail-ug.pdf"
+      ],
+      "must_contain_keywords": [
+        "CloudTrail",
+        "auditing",
+        "API calls"
+      ],
+      "keyword_match_threshold": 0.66
+    },
+    {
+      "id": "q053",
+      "query": "Which AWS service can deploy serverless containers using a fully managed compute engine that scales automatically?",
+      "query_type": "question",
+      "certification": "DVA-C02",
+      "difficulty": "medium",
+      "is_negative_test": false,
+      "expected_sources": [
+        "fargate/faq.html",
+        "ecs/faq.html",
+        "ecs/ecs-dg.pdf"
+      ],
+      "must_contain_keywords": [
+        "Fargate",
+        "containers",
+        "serverless"
+      ],
+      "keyword_match_threshold": 0.66
+    }
+  ]
+}

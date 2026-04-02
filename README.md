@@ -37,6 +37,32 @@ Phase 8  End-to-End Evaluation    → Final report
 This prevents combinatorial explosion: 8 phases with 3-7 candidates each would be
 10,000+ combinations — instead we run ~40 targeted experiments.
 
+## Eval Dataset
+
+All experiments are based on a manually curated eval dataset with **53 queries** across 180 AWS certification documents (PDF + HTML).
+
+```
+data/evaluation/aws_cert_eval_v1.json
+```
+
+**Composition:**
+
+| Dimension | Value |
+|-----------|-------|
+| Query types | 30 questions, 23 statements |
+| Tests | 50 positive, 3 negative (out-of-scope) |
+| Difficulty | 18 easy, 28 medium, 7 hard |
+| Certifications | SAA-C03 (21), MLA-C01 (14), DVA-C02 (9), SOA-C02 (9) |
+
+Each query contains:
+- `expected_sources` — which documents the system should retrieve (retrieval evaluation)
+- `must_contain_keywords` + `keyword_match_threshold` — for keyword coverage (generation evaluation)
+- `reference_chunk_text` + `min_similarity_to_reference` — on selected queries for embedding-based generation evaluation
+
+**Negative tests:** 3 queries about Google services (BigQuery, GKE, GCP orchestration) — questions the system should reliably decline to answer. These had a decisive influence on the synthesis decision in Phase 6: `tree_summarize` was the only mode that consistently rejected all three.
+
+**Note on validity:** The knowledge base consists of publicly available AWS material likely present in LLM training data. GPT-4o-mini can therefore produce plausible answers even without strong retrieval — the measured quality gap between the naive and optimized pipeline is a **lower bound**. With proprietary data that the model has not seen, the effect would be larger.
+
 ## Architecture
 
 ```
